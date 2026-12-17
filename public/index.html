@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask your PDF</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="upload">
+    <h1>Ask your PDF</h1>
+    <p>Add a document, then ask it anything.</p>
+
+    <label class="sheet">
+      <input type="file" accept="application/pdf">
+      <span class="button">Choose a PDF</span>
+      <span id="status" role="status"></span>
+    </label>
+  </main>
+
+  <script>
+    const sheet = document.querySelector('.sheet');
+    const input = document.querySelector('input');
+    const status = document.querySelector('#status');
+
+    function showStatus(message, isReading = false) {
+      status.textContent = message;
+      sheet.classList.toggle('reading', isReading);
+      input.disabled = isReading;
+      input.value = '';
+    }
+
+    // Runs on load, and when coming back with the browser's back button
+    window.addEventListener('pageshow', () => showStatus('or drop it here'));
+
+    // Highlight the sheet while a file is dragged over it
+    input.addEventListener('dragenter', () => sheet.classList.add('dragging'));
+    input.addEventListener('dragleave', () => sheet.classList.remove('dragging'));
+    input.addEventListener('drop', () => sheet.classList.remove('dragging'));
+
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      showStatus(`Reading ${file.name}…`, true);
+
+      try {
+        // Upload the PDF and wait for its text
+        const response = await fetch('scan', { method: 'POST', body: file });
+        if (!response.ok) throw new Error('Scan failed');
+
+        // Keep the text for the next pages
+        sessionStorage.setItem('name', file.name);
+        sessionStorage.setItem('text', await response.text());
+        location.href = 'result.html';
+      } catch {
+        showStatus('Sorry, we could not read that file. Please try another PDF.');
+      }
+    });
+  </script>
+</body>
+</html>

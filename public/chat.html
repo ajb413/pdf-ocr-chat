@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask your PDF</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="./">← New PDF</a>
+    <h1></h1>
+    <a class="button" href="result.html">Read the text</a>
+  </header>
+
+  <main class="chat">
+    <div id="suggestions">
+      <h2>What would you like to know?</h2>
+      <button>What is this document?</button>
+      <button>Who wrote it?</button>
+      <button>What is it about?</button>
+    </div>
+
+    <div id="messages" role="log"></div>
+
+    <form>
+      <input id="question" aria-label="Your question" placeholder="Ask about this document" autocomplete="off" required>
+      <button>Ask</button>
+    </form>
+  </main>
+
+  <script>
+    const suggestions = document.querySelector('#suggestions');
+    const form = document.querySelector('form');
+    const input = document.querySelector('#question');
+    const askButton = document.querySelector('form button');
+
+    const text = sessionStorage.getItem('text');
+    const messages = [];
+
+    if (!text) location.href = './';
+    document.querySelector('h1').textContent = sessionStorage.getItem('name');
+
+    // Add a message to the page
+    function showMessage(role, content) {
+      const message = document.createElement('p');
+      message.className = role;
+      message.textContent = content;
+      document.querySelector('#messages').append(message);
+      message.scrollIntoView();
+      return message;
+    }
+
+    // Send the document and the conversation so far, then show the answer
+    async function ask(question) {
+      suggestions.hidden = true;
+      askButton.disabled = true;
+      showMessage('user', question);
+      const answer = showMessage('assistant thinking', 'Thinking…');
+      messages.push({ role: 'user', content: question });
+
+      try {
+        const response = await fetch('chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, messages }),
+        });
+        if (!response.ok) throw new Error('Chat failed');
+        answer.textContent = await response.text();
+        messages.push({ role: 'assistant', content: answer.textContent });
+      } catch {
+        answer.textContent = 'Sorry, something went wrong. Please ask again.';
+        messages.pop();
+      }
+      answer.className = 'assistant';
+      answer.scrollIntoView();
+      askButton.disabled = false;
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      ask(input.value);
+      input.value = '';
+    });
+
+    for (const button of suggestions.querySelectorAll('button')) {
+      button.addEventListener('click', () => ask(button.textContent));
+    }
+  </script>
+</body>
+</html>

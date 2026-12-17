@@ -1,0 +1,10 @@
+# Secrets
+.env
+
+# Dependencies
+node_modules/
+.venv/
+
+# Other
+*.log
+.DS_Store
